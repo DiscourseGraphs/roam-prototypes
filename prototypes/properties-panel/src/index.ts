@@ -18,7 +18,12 @@ import { runExtension } from "roamjs-components/util";
 import * as coreModule from "~/core";
 import { CONFIG, VERSION } from "~/config";
 import { clearCaches } from "~/graph";
-import { mountForCurrentPage, registerAction, unmountAll } from "~/mount";
+import {
+  mountForCurrentPage,
+  mountSidebarWindows,
+  registerAction,
+  unmountAll,
+} from "~/mount";
 import { PANEL_CSS } from "~/styles";
 
 /* Inject the panel's stylesheet.
@@ -103,6 +108,10 @@ export default runExtension(async () => {
     const onNav = () => setTimeout(() => mountForCurrentPage(), 120);
     window.addEventListener("hashchange", onNav);
     const pollTimer = window.setInterval(() => mountForCurrentPage(), CONFIG.pollMs);
+    const sidebarTimer = window.setInterval(
+      () => mountSidebarWindows(),
+      CONFIG.sidebarPollMs,
+    );
     onNav();
 
     // The public surface other extensions build on (the Linear-Roam sync
@@ -115,11 +124,15 @@ export default runExtension(async () => {
       // Programmatic "make the panel current NOW": forces a remount with
       // fresh data even when already mounted. Routine external edits don't
       // need it — the pull watch reloads the snapshot in place.
-      refresh: () => mountForCurrentPage(true),
+      refresh: async () => {
+        await mountForCurrentPage(true);
+        await mountSidebarWindows(true);
+      },
       registerAction,
       unload: () => {
         window.removeEventListener("hashchange", onNav);
         clearInterval(pollTimer);
+        clearInterval(sidebarTimer);
         unmountAll();
         style.remove();
         clearCaches();

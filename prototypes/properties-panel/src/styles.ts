@@ -11,6 +11,13 @@
  */
 export const PANEL_CSS = `
 #dg-props-panel-host { margin: 4px 0 8px; }
+/* Sidebar outlines start their blocks at the window's very edge, so the
+   panel is inset by the bullet gutter to line up with the page title. */
+.dgpp-sidebar-host { margin: 4px 0 8px 27px; }
+/* The sidebar's width is independent of the viewport's, so it folds to one
+   column on its own width. The z-index keeps an open dropdown above the
+   blocks below: a size container is its own stacking context. */
+.dgpp-sidebar-host { container-type:inline-size; position:relative; z-index:1; }
 .dgpp { background:#F8F9FB; border:1px solid #E1E5EA; border-radius:6px; padding:10px 14px 12px; font-size:13.5px; color:#202B33; }
 .dgpp-head { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
 .dgpp-label { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:#8A9BA8; }
@@ -19,6 +26,7 @@ export const PANEL_CSS = `
 .dgpp-meta.link { color:#106BA3; cursor:pointer; }
 .dgpp-rows { display:grid; grid-template-columns:auto 1fr auto 1fr; gap:6px 10px; align-items:center; }
 @media (max-width:700px){ .dgpp-rows { grid-template-columns:auto 1fr; } }
+@container (max-width:480px){ .dgpp-rows { grid-template-columns:auto 1fr; } }
 .dgpp-k { color:#8A9BA8; font-size:12.5px; text-align:right; white-space:nowrap; }
 .dgpp-chip { display:inline-flex; align-items:center; gap:5px; max-width:100%; background:#fff; border:1px solid #D8DEE4; border-radius:4px; padding:1px 8px; font-size:13px; cursor:pointer; }
 .dgpp-chip .val { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -48,6 +56,7 @@ export const PANEL_CSS = `
 .dgpp-anom { margin-top:8px; font-size:11.5px; color:#BF7326; }
 .dgpp-static { font-size:13px; color:#202B33; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .dgpp-static a { color:#106BA3; cursor:pointer; text-decoration:none; }
+.dgpp-btnrow { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
 .dgpp-numin { border:1px solid #D8DEE4; border-radius:3px; background:transparent; color:inherit; }
 .dgpp-raw-note { font-size:11.5px; color:#8A9BA8; margin:2px 0 6px; }
 #dg-props-actions { display:flex; gap:8px; margin:6px 0 2px; }

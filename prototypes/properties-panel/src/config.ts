@@ -1,6 +1,6 @@
 import type { ConfigAction } from "~/types";
 
-export const VERSION = "0.6.2";
+export const VERSION = "0.7.0";
 
 export const CONFIG = {
   propertiesTag: ".properties", // page whose #tag marks the block
@@ -43,6 +43,9 @@ export const CONFIG = {
     { key: "linear", label: "⇄ Sync Linear", enabled: false },
   ] as ConfigAction[],
   pollMs: 2500, // re-mount check; Roam re-renders can blow the host away
+  // Opening a sidebar window fires no navigation event, so this is also how
+  // quickly the panel appears there. An idle pass only looks at the DOM.
+  sidebarPollMs: 400,
   writeSettleMs: 350, // editor store lags API writes; wait before re-read
 };
 
