@@ -983,6 +983,7 @@ export const TitleActions = ({ ctx }: { ctx: unknown }) => {
   const [, bump] = React.useReducer((x: number) => x + 1, 0);
   React.useEffect(() => {
     buttonsStore.listeners.add(bump);
+    bump(); // PanelRoot is a separate root; it may have written already
     return () => {
       buttonsStore.listeners.delete(bump);
     };

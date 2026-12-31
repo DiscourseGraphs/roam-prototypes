@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.2 - 2026-12-30
+
+- Fixed declared buttons sometimes missing from the title actions row until
+  the next change to the properties block: the row now re-reads the buttons
+  when it starts listening, since the panel can publish them first.
+
 ## 0.6.1 - 2026-08-25
 
 - Action-row buttons no longer get crushed when the row runs out of width
