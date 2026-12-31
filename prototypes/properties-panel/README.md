@@ -41,6 +41,8 @@ repository's installable developer-extension form.
   `window.dgPropsPanel.registerAction({ key, mount })` (re-registering on
   each `dgpp:ready` document event) to replace the built-in stubs — the
   Linear-Roam sync extension owns the "linear" slot this way.
+- Renders in the main window and in right-sidebar page windows. The
+  title-level actions row appears in the main window only.
 - Dark mode for both native Roam (`.rm-dark`) and Roam Studio
   (`html.rs-dark`).
 

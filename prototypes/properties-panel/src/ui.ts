@@ -33,7 +33,7 @@ import {
   type Snapshot,
 } from "~/graph";
 import { applyOps } from "~/writes";
-import { blockDomContainer, refs } from "~/dom";
+import { refs } from "~/dom";
 import type {
   Extra,
   NodeType,
@@ -636,9 +636,9 @@ const Inline = ({ raw, refTexts }: { raw: string; refTexts: Record<string, strin
  * reimplementation. Falls back to the roamjs trigger API if the native
  * button isn't found.
  */
-const runButton = (extra: Extra & { type: "button" }) => {
-  if (refs.hiddenBlockEl) {
-    const btns = Array.from(refs.hiddenBlockEl.querySelectorAll("button"));
+const runButton = (extra: Extra & { type: "button" }, nativeEl: HTMLElement | null) => {
+  if (nativeEl) {
+    const btns = Array.from(nativeEl.querySelectorAll("button"));
     const hit = btns.find((b) => (b.textContent || "").includes(extra.label));
     if (hit) return hit.click();
   }
@@ -648,16 +648,44 @@ const runButton = (extra: Extra & { type: "button" }) => {
   console.warn("properties-panel: could not run button", extra.label);
 };
 
+type ButtonExtra = Extra & { type: "button" };
+
+const buttonExtras = (snap: Snapshot): ButtonExtra[] =>
+  snap.parsed.extras.filter((e) => e.type === "button") as ButtonExtra[];
+
+/** `findNative` runs on click: Roam may have re-created the block since. */
+const DeclaredButton = ({
+  b,
+  findNative,
+}: {
+  b: ButtonExtra;
+  findNative: () => HTMLElement | null;
+}) =>
+  h(
+    "span",
+    { className: "dgpp-abtn", onClick: () => runButton(b, findNative()) },
+    b.icon && h("span", { className: `bp3-icon bp3-icon-${b.icon}` }),
+    b.label,
+  );
+
 // ----------------------------------------------------------------- Panel
+
+/** Finds the native block this panel stands in for. The same block can be on
+ *  screen twice (main window and sidebar), so each mount supplies its own. */
+export type FindNativeBlock = (blockUid: string) => HTMLElement | null;
 
 const Panel = ({
   snap,
   registry,
   reload,
+  findNativeBlock,
+  ownsTitleRow,
 }: {
   snap: Snapshot;
   registry: Registry;
   reload: () => Promise<void>;
+  findNativeBlock: FindNativeBlock;
+  ownsTitleRow: boolean;
 }) => {
   const [openKey, setOpenKey] = React.useState<string | null>(null);
   const [showRaw, setShowRaw] = React.useState(false);
@@ -694,7 +722,7 @@ const Panel = ({
     await reload();
   };
 
-  const nativeEl = blockDomContainer(snap.blockUid);
+  const nativeEl = findNativeBlock(snap.blockUid);
   if (nativeEl) nativeEl.style.display = showRaw ? "" : "none";
 
   if (showRaw)
@@ -815,6 +843,20 @@ const Panel = ({
           ),
         ]),
       ),
+    // Sidebar windows have no title actions row, so their buttons go here.
+    !ownsTitleRow &&
+      buttonExtras(snap).length > 0 &&
+      h(
+        "div",
+        { className: "dgpp-btnrow" },
+        buttonExtras(snap).map((b) =>
+          h(DeclaredButton, {
+            key: b.uid,
+            b,
+            findNative: () => findNativeBlock(snap.blockUid),
+          }),
+        ),
+      ),
     (anomalies.length > 0 || snap.duplicates > 0) &&
       h(
         "div",
@@ -844,10 +886,16 @@ export const PanelRoot = ({
   pageUid,
   type,
   registry,
+  findNativeBlock,
+  ownsTitleRow,
 }: {
   pageUid: string;
   type: NodeType;
   registry: Registry;
+  findNativeBlock: FindNativeBlock;
+  /** True for the main window's panel, which publishes its declared buttons
+   *  to the title actions row. Other panels show their own. */
+  ownsTitleRow: boolean;
 }) => {
   const [snap, setSnap] = React.useState<Snapshot | null>(null);
   const alive = React.useRef(true);
@@ -882,13 +930,16 @@ export const PanelRoot = ({
     };
   }, [blockUid, reload]);
   React.useEffect(() => {
-    setContentButtons(
-      snap ? (snap.parsed.extras.filter((e) => e.type === "button") as ButtonExtra[]) : [],
-    );
-  }, [snap]);
-  React.useEffect(() => () => setContentButtons([]), []);
+    if (ownsTitleRow) setContentButtons(snap ? buttonExtras(snap) : []);
+  }, [snap, ownsTitleRow]);
+  React.useEffect(
+    () => () => {
+      if (ownsTitleRow) setContentButtons([]);
+    },
+    [ownsTitleRow],
+  );
   if (!snap) return null;
-  return h(Panel, { snap, registry, reload });
+  return h(Panel, { snap, registry, reload, findNativeBlock, ownsTitleRow });
 };
 
 // ------------------------------------------------------- title-level row
@@ -900,11 +951,9 @@ export type ActionSpec = {
 
 export const actionRegistry = new Map<string, ActionSpec>();
 
-type ButtonExtra = Extra & { type: "button" };
-
 /**
  * Buttons parsed from the CURRENT properties block, appended to the title
- * actions row. Fed by PanelRoot on every snapshot, so the pull watch keeps
+ * actions row. Fed by the main PanelRoot on every snapshot, so the pull watch keeps
  * them fresh — the convert button deletes its own block when clicked and
  * the cancel path re-creates it (a stale row would aim runButton's
  * fallback at a dead uid). NOT registered actions: no actionRegistry
@@ -1006,12 +1055,7 @@ export const TitleActions = ({ ctx }: { ctx: unknown }) => {
         : h(StubAction, { key: slot.key, a: (slot as any).action }),
     ),
     buttonsStore.list.map((b) =>
-      h(
-        "span",
-        { key: b.uid, className: "dgpp-abtn", onClick: () => runButton(b) },
-        b.icon && h("span", { className: `bp3-icon bp3-icon-${b.icon}` }),
-        b.label,
-      ),
+      h(DeclaredButton, { key: b.uid, b, findNative: () => refs.hiddenBlockEl }),
     ),
   );
 };

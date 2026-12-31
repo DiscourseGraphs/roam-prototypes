@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.0 - 2026-12-30
+
+- The panel now also renders in right-sidebar page windows. Before, a node
+  opened in the sidebar showed its raw `#.properties` blocks while the main
+  window showed the panel. Each window has its own panel, so "view as
+  blocks" in one leaves the other alone, and an edit in one updates the
+  other. The panel folds to a single column when the sidebar is narrow.
+- The title-level actions row stays in the main window only. A sidebar
+  panel shows the buttons its own properties block declares at the bottom
+  of the panel.
+- `window.dgPropsPanel.refresh()` refreshes the sidebar panels too.
+
 ## 0.6.2 - 2026-12-30
 
 - Fixed declared buttons sometimes missing from the title actions row until

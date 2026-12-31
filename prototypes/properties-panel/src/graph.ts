@@ -303,23 +303,35 @@ export const watchBlock = (uid: string, onChange: () => void): (() => void) => {
   };
 };
 
-export const currentPageContext = async (): Promise<{
-  pageUid: string;
-  pageTitle: string;
-  type: NodeType;
-} | null> => {
+export type PageContext = { pageUid: string; pageTitle: string; type: NodeType };
+
+/** Null unless the uid is a page whose title matches a node type's format. */
+export const pageContext = async (pageUid: string): Promise<PageContext | null> => {
+  const title = await pageTitleByUid(pageUid);
+  if (!title) return null; // zoomed into a block, or daily notes feed
+  const type = matchNodeType(title, await loadNodeTypes());
+  if (!type) return null;
+  return { pageUid, pageTitle: title, type };
+};
+
+export const currentPageContext = async (): Promise<PageContext | null> => {
   let pageUid: string | null = null;
   try {
     pageUid = await api().ui.mainWindow.getOpenPageOrBlockUid();
   } catch (e) {
     return null;
   }
-  if (!pageUid) return null;
-  const title = await pageTitleByUid(pageUid);
-  if (!title) return null; // zoomed into a block, or daily notes feed
-  const type = matchNodeType(title, await loadNodeTypes());
-  if (!type) return null;
-  return { pageUid, pageTitle: title, type };
+  return pageUid ? pageContext(pageUid) : null;
+};
+
+/** Page windows open in the right sidebar. Collapsed windows have no block
+ *  DOM; block, mentions, graph and search windows are not page outlines. */
+export const sidebarPageWindows = (): { windowId: string; pageUid: string }[] => {
+  const sidebar = api().ui?.rightSidebar;
+  if (typeof sidebar?.getWindows !== "function") return [];
+  return ((sidebar.getWindows() || []) as Record<string, any>[])
+    .filter((win) => win.type === "outline" && win["page-uid"] && !win["collapsed?"])
+    .map((win) => ({ windowId: win["window-id"], pageUid: win["page-uid"] }));
 };
 
 export const clearCaches = () => {
